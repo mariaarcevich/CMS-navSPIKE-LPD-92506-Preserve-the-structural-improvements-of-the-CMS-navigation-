@@ -14,7 +14,7 @@ Interactive prototype of the Liferay CMS app shell — sidebar navigation, top h
 
 ## Design reference
 
-[Figma exploration file](https://www.figma.com/design/ZaWEEw40vT1LubOvD8kZJl/Untitled) — sections without a matching Figma frame (Projects, Tasks, individual Spaces, All Spaces, Recycle Bin) were composed from existing Lexicon components as reasonable placeholders.
+[Figma exploration file](https://www.figma.com/design/GYxgfX51jQhrzgChOIC37D/LPD-88120--EPIC--Improve-Liferay-Global-Navigation?node-id=2019-20602) — sections without a matching Figma frame were composed from existing Lexicon components as reasonable placeholders.
 
 ## How to navigate
 

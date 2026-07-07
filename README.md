@@ -11,7 +11,7 @@ Interactive prototype of the Liferay CMS app shell — sidebar navigation, top h
 - **Full sidebar navigation** — Home, Dashboard, Shared with me, Assets (All / Content / Files), Planning, Admin (Content Structures / Categorization) and Spaces all switch between real views inside the same page.
 - **Header divider behavior** — the line under the top header is hidden by default and appears when the content area is scrolled, or when the Details panel is open.
 - **Details side panel** — opens from the toolbar's info button and slides in/out from the right edge.
-- **Header 88px-h** - Increase header height
+- **Header 88 - 80px-h** - Increase header height
 - **Product name on top of the Product menu** - See CMS (Product name) on top of CMS Menu 
 
 ## Design reference

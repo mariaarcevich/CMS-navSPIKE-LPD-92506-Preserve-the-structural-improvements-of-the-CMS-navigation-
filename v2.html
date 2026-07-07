@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CMS Navigation v2 — LPD-92506</title>
+
+  <script>(function(){
+    var S=['light','light-hc','dark','dark-hc'];
+    function apply(){try{
+      var r=document.documentElement;
+      var s=localStorage.getItem('vanilla-skin')||'light';
+      S.forEach(function(c){r.classList.remove(c);});
+      r.classList.add(S.indexOf(s)>-1?s:'light');
+      if(localStorage.getItem('vanilla-cms-style')==='1'){
+        r.style.setProperty('--rounded-sm','4px');
+        r.style.setProperty('--rounded-md','8px');
+        r.style.setProperty('--rounded-lg','16px');
+      }else{
+        r.style.removeProperty('--rounded-sm');
+        r.style.removeProperty('--rounded-md');
+        r.style.removeProperty('--rounded-lg');
+      }
+    }catch(e){}}
+    apply();
+    window.addEventListener('pageshow',apply);
+  })()</script>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="tokens-high-contrast.css">
+  <link rel="stylesheet" href="tokens-dark.css">
+  <link rel="stylesheet" href="components.css">
+  <script src="icons.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+    body { font-family: var(--font-family-base); font-size: var(--font-size-sm); color: var(--color-dark); background: var(--color-white); }
+
+    /* App shell */
+    .app { display: flex; height: 100vh; }
+    .app-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .content-row { display: flex; flex: 1; min-height: 0; }
+
+    /* Scrollable content — this is what drives the header divider */
+    .content-scroll { flex: 1; overflow-y: auto; min-width: 0; }
+    .content-scroll__inner { display: flex; flex-direction: column; gap: var(--spacing-6); padding: var(--spacing-6) 0 var(--spacing-9); }
+
+    .view { display: flex; flex-direction: column; gap: var(--spacing-6); }
+    .view[hidden] { display: none; }
+    .view--padded { padding: 0 var(--spacing-7); }
+    .view--narrow { max-width: 1120px; margin: 0 auto; width: 100%; }
+    #view-home { padding: 0 var(--spacing-5); }
+
+    .stat-cards { display: flex; gap: var(--spacing-5); padding: 0 var(--spacing-5); }
+
+    /* Header — +16px top/bottom on top of the component's own vertical padding */
+    #app-header { padding-top: calc(var(--spacing-6) + var(--spacing-1)); padding-bottom: calc(var(--spacing-6) + var(--spacing-1)); position: relative; z-index: 1; }
+
+    /* v2 — elevation shadow instead of a border line, once scrolled or the info panel is open */
+    #app-header.is-scrolled { border-bottom-color: transparent; box-shadow: var(--shadow-md); }
+
+    /* Info panel — collapsed to 0 width by default; slides in/out from the right */
+    .info-panel-wrap { width: 0; flex-shrink: 0; overflow: hidden; transition: width 0.25s ease; }
+    .info-panel-wrap.is-open { width: 480px; }
+    .info-panel-wrap .side-panel { transform: translateX(100%); transition: transform 0.25s ease; border-left: 1px solid var(--color-secondary-l0); }
+    .info-panel-wrap.is-open .side-panel { transform: translateX(0); }
+
+    /* Corner radius — buttons and cards at 8px (this prototype only) */
+    :root { --rounded-md: 8px; }
+
+    /* Table row icons — 16px instead of the component's default 24px */
+    .table__icon { width: 16px; height: 16px; }
+
+    /* Section title next to the product-menu toggle — 18px / semibold */
+    #header-title { font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); overflow: hidden; }
+
+    /* Space breadcrumb — sticker + space name + current page, inside #header-title */
+    .header-breadcrumb { display: inline-flex; align-items: center; gap: var(--spacing-2); min-width: 0; }
+    .header-breadcrumb__space { color: var(--color-secondary); font-weight: var(--font-weight-semi); }
+    .header-breadcrumb__current { color: var(--color-dark); font-weight: var(--font-weight-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Sidebar brand — product name above the nav groups */
+    .cms-menu__brand { align-items: center; display: flex; gap: var(--spacing-3); padding: 0 var(--spacing-5) var(--spacing-5); }
+    .cms-menu__brand-icon { align-items: center; background: var(--color-primary-l3); border-radius: var(--rounded-md); color: var(--color-primary); display: flex; flex-shrink: 0; height: 32px; justify-content: center; width: 32px; }
+    .cms-menu__brand-name { color: var(--color-dark); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+
+    /* Home — quick action tiles */
+    .quick-actions { display: flex; gap: var(--spacing-5); }
+    .quick-actions .card--inline { flex: 1; }
+
+    /* Home / Dashboard two-column rows */
+    .split-row { display: flex; gap: var(--spacing-6); align-items: flex-start; }
+    .split-row__main { flex: 1.6; min-width: 0; border: 1px solid var(--color-secondary-l2); border-radius: var(--rounded-md); overflow: hidden; display: flex; flex-direction: column; }
+    .split-row__side { flex: 1; min-width: 0; border: 1px solid var(--color-secondary-l2); border-radius: var(--rounded-md); overflow: hidden; }
+    .panel-title-row { display: flex; align-items: center; justify-content: space-between; padding: var(--spacing-5); border-bottom: 1px solid var(--color-secondary-l2); flex-shrink: 0; }
+    .panel-title-row h2 { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); margin: 0; }
+    .panel-title-row a { color: var(--color-primary); font-size: var(--font-size-sm); text-decoration: none; }
+    .split-row__main .list { margin: 0; border: none; border-radius: 0; }
+    .split-row__main .pagination { padding: var(--spacing-4) var(--spacing-5); border-top: 1px solid var(--color-secondary-l2); margin: 0; flex-shrink: 0; }
+    .side-card__header { padding: var(--spacing-5); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); border-bottom: 1px solid var(--color-secondary-l2); }
+
+    /* Space overview — Content/Files/Members/Sites cards */
+    .space-overview { display: flex; gap: var(--spacing-6); align-items: flex-start; }
+    .space-overview__col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-6); }
+    .space-card { border: 1px solid var(--color-secondary-l2); border-radius: var(--rounded-md); overflow: hidden; }
+    .space-card__header { display: flex; align-items: center; justify-content: space-between; padding: var(--spacing-5); border-bottom: 1px solid var(--color-secondary-l2); }
+    .space-card__header strong { font-size: var(--font-size-md); font-weight: var(--font-weight-bold); }
+    .space-card__header a { color: var(--color-primary); font-size: var(--font-size-sm); text-decoration: none; }
+    .member-row { display: flex; align-items: center; gap: var(--spacing-3); padding: var(--spacing-3) var(--spacing-5); }
+    .member-row__avatar { width: 32px; height: 32px; border-radius: var(--rounded-full); flex-shrink: 0; overflow: hidden; }
+    .member-row__avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .member-row__name { font-weight: var(--font-weight-bold); }
+    .member-row__you, .member-row__meta { color: var(--color-secondary); font-weight: var(--font-weight-semi); }
+
+    /* Header breadcrumb links (drill navigation) */
+    .header-breadcrumb__space { text-decoration: none; }
+    a.header-breadcrumb__space:hover { color: var(--color-dark); }
+
+    /* Dashboard metric cards */
+    .metric-row { display: flex; gap: var(--spacing-5); }
+    .metric-card { flex: 1; border: 1px solid var(--color-secondary-l2); border-radius: var(--rounded-md); padding: var(--spacing-5); }
+    .metric-card__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-3); }
+    .metric-card__head strong { font-size: var(--font-size-base); font-weight: var(--font-weight-bold); }
+    .metric-card__desc { color: var(--color-secondary); margin: 0 0 var(--spacing-5); }
+    .metric-card__value { font-size: 28px; font-weight: var(--font-weight-bold); }
+    .metric-card__delta { color: var(--color-secondary); font-size: var(--font-size-sm); margin: 0 0 var(--spacing-5); }
+    .metric-card__foot { display: flex; gap: var(--spacing-6); color: var(--color-secondary); font-size: var(--font-size-sm); }
+    .metric-card__foot span { display: inline-flex; align-items: center; gap: var(--spacing-2); }
+    .section-label { display: flex; align-items: center; gap: var(--spacing-2); font-size: 10px; font-weight: var(--font-weight-bold); text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-secondary); }
+    .wide-card { border: 1px solid var(--color-secondary-l2); border-radius: var(--rounded-md); padding: var(--spacing-5); }
+    .wide-card__title { font-weight: var(--font-weight-bold); margin: 0 0 var(--spacing-2); }
+    .wide-card__desc { color: var(--color-secondary); margin: 0; }
+
+    /* Files grid */
+    .file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--spacing-5); }
+
+    /* Space directory grid (All Spaces) */
+    .space-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--spacing-5); }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- CMS Menu (left sidebar) -->
+  <aside class="cms-menu">
+    <div class="cms-menu__brand">
+      <span class="cms-menu__brand-icon"><svg class="lexicon-icon"><use href="#document-vector"></use></svg></span>
+      <span class="cms-menu__brand-name">CMS</span>
+    </div>
+    <ul class="cms-menu__groups">
+
+      <li>
+        <ul class="vert-nav__list">
+          <li class="vert-nav__item" data-view="home">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#home"></use></svg></span>
+            Home
+          </li>
+          <li class="vert-nav__item" data-view="dashboard">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#analytics"></use></svg></span>
+            Dashboard
+          </li>
+          <li class="vert-nav__item" data-view="shared">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#users"></use></svg></span>
+            Shared with me
+          </li>
+        </ul>
+      </li>
+
+      <li>
+        <button class="vert-nav__group-header" aria-expanded="true">
+          ASSETS
+          <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+        </button>
+        <ul class="vert-nav__list">
+          <li class="vert-nav__item is-active" data-view="all">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#sheets"></use></svg></span>
+            All
+          </li>
+          <li class="vert-nav__item" data-view="content">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#catalog"></use></svg></span>
+            Content
+          </li>
+          <li class="vert-nav__item" data-view="files">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#documents-and-media"></use></svg></span>
+            Files
+          </li>
+        </ul>
+      </li>
+
+      <li>
+        <button class="vert-nav__group-header" aria-expanded="true">
+          PLANNING
+          <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+        </button>
+        <ul class="vert-nav__list">
+          <li class="vert-nav__item" data-view="projects">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#catalog"></use></svg></span>
+            Projects
+          </li>
+          <li class="vert-nav__item" data-view="tasks">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#document"></use></svg></span>
+            Tasks
+          </li>
+        </ul>
+      </li>
+
+      <li>
+        <button class="vert-nav__group-header" aria-expanded="true">
+          ADMIN
+          <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+        </button>
+        <ul class="vert-nav__list">
+          <li class="vert-nav__item" data-view="content-structures">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#edit-layout"></use></svg></span>
+            Content Structures
+          </li>
+          <li class="vert-nav__item" data-view="categorization">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#vocabulary"></use></svg></span>
+            Categorization
+          </li>
+        </ul>
+      </li>
+
+      <li>
+        <div class="vert-nav__group-header">
+          SPACES
+          <span class="vert-nav__group-actions">
+            <button class="btn btn--secondary btn--xs btn--icon" type="button" aria-label="Add space">
+              <svg class="lexicon-icon lexicon-icon-sm"><use href="#plus"></use></svg>
+            </button>
+            <svg class="lexicon-icon"><use href="#angle-down-small"></use></svg>
+          </span>
+        </div>
+        <ul class="vert-nav__list">
+          <li class="vert-nav__item" data-view="space-marketing">
+            <span class="vert-nav__icon-cell">
+              <span class="sticker sticker--outline" style="background: #f2e5ff; color: #aa33ff; border-color: #aa33ff;">M</span>
+            </span>
+            Marketing
+          </li>
+          <li class="vert-nav__item" data-view="space-hr">
+            <span class="vert-nav__icon-cell">
+              <span class="sticker sticker--outline" style="background: #fff6d6; color: #b8860b; border-color: #b8860b;">H</span>
+            </span>
+            HR
+          </li>
+          <li class="vert-nav__item" data-view="space-campaigns">
+            <span class="vert-nav__icon-cell">
+              <span class="sticker sticker--outline" style="background: #e1f7e6; color: #1f9254; border-color: #1f9254;">C</span>
+            </span>
+            Campaigns
+          </li>
+        </ul>
+      </li>
+
+      <li>
+        <ul class="vert-nav__list">
+          <li class="vert-nav__item" data-view="all-spaces">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#catalog"></use></svg></span>
+            All Spaces
+          </li>
+          <li class="vert-nav__item" data-view="recycle-bin">
+            <span class="vert-nav__icon-cell"><svg class="lexicon-icon vert-nav__icon"><use href="#trash"></use></svg></span>
+            Recycle Bin
+          </li>
+        </ul>
+      </li>
+
+    </ul>
+  </aside>
+
+  <div class="app-main">
+
+    <!-- Control Menu — border-bottom hidden until scrolled or the info panel opens -->
+    <div class="control-menu control-menu--floating" id="app-header">
+      <div class="control-menu__left">
+        <div class="control-menu__btns">
+          <button class="control-menu__btn" type="button" aria-label="Toggle product menu">
+            <svg class="lexicon-icon"><use href="#product-menu-closed"></use></svg>
+          </button>
+        </div>
+        <span class="control-menu__title" id="header-title">All</span>
+        <button class="control-menu__btn" type="button" id="header-title-menu" aria-label="More options" hidden>
+          <svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg>
+        </button>
+      </div>
+      <div class="control-menu__right">
+        <button class="control-menu__btn" type="button" aria-label="Global navigation">
+          <svg class="lexicon-icon"><use href="#grid"></use></svg>
+        </button>
+        <div class="control-menu__avatar">
+          <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=72&h=72&fit=crop&auto=format" alt="User avatar">
+        </div>
+      </div>
+    </div>
+
+    <div class="content-row">
+
+      <!-- Scrollable content — scroll this to see the header divider appear -->
+      <div class="content-scroll" id="content-scroll">
+        <div class="content-scroll__inner">
+
+          <!-- ═══════════════════════ HOME ═══════════════════════ -->
+          <section class="view" id="view-home">
+            <div style="text-align:center; padding-top: var(--spacing-6);">
+              <h1 style="font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); margin: 0 0 var(--spacing-5);">Welcome, Maria!</h1>
+              <div class="search" style="max-width: 480px; margin: 0 auto;">
+                <input class="input__field search__field" type="search" placeholder="Search">
+                <button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button>
+              </div>
+            </div>
+
+            <div>
+              <h2 style="font-size: var(--font-size-md); font-weight: var(--font-weight-bold); margin: 0 0 var(--spacing-4);">Quick Actions</h2>
+              <div class="quick-actions">
+                <article class="card card--inline"><div class="card__media"><svg class="lexicon-icon"><use href="#document-text"></use></svg></div><div class="card__body"><h3 class="card__title">Basic Content</h3></div></article>
+                <article class="card card--inline"><div class="card__media"><svg class="lexicon-icon"><use href="#blogs"></use></svg></div><div class="card__body"><h3 class="card__title">Blog</h3></div></article>
+                <article class="card card--inline"><div class="card__media"><svg class="lexicon-icon"><use href="#catalog"></use></svg></div><div class="card__body"><h3 class="card__title">Knowledge Base</h3></div></article>
+                <article class="card card--inline"><div class="card__media"><svg class="lexicon-icon"><use href="#document-default"></use></svg></div><div class="card__body"><h3 class="card__title">Basic Document</h3></div></article>
+                <article class="card card--inline"><div class="card__media"><svg class="lexicon-icon"><use href="#vocabulary"></use></svg></div><div class="card__body"><h3 class="card__title">Vocabulary</h3></div></article>
+              </div>
+            </div>
+
+            <div class="split-row">
+              <div class="split-row__main">
+                <div class="panel-title-row">
+                  <h2>Recent Assets</h2>
+                  <a href="#">View All</a>
+                </div>
+                <ul class="list">
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-secondary);"><use href="#document-text"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Case Study</a><span class="list__subtitle">Modified 3 Minutes Ago by Arnold Daves</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-info);"><use href="#document-default"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Tech and AI</a><span class="list__subtitle">Modified 2 Hours Ago by Mery Sans</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-danger);"><use href="#document-image"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">About Liferay</a><span class="list__subtitle">Modified 8 Hours Ago by Ruth Alves</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-success);"><use href="#blogs"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Last trends in Tech</a><span class="list__subtitle">Modified 2 Hours Ago by Mery Sans</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-success);"><use href="#blogs"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Japan Vacations</a><span class="list__subtitle">Modified 8 Hours Ago by Ruth Alves</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-danger);"><use href="#document-image"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Brand_logo_v2.jpg</a><span class="list__subtitle">Modified 2 Hours Ago by Mery Sans</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-primary);"><use href="#document-pdf"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Terms &amp; Conditions</a><span class="list__subtitle">Modified 8 Hours Ago by Ruth Alves</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-info);"><use href="#document-default"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Quarterly Report_Q2 2025</a><span class="list__subtitle">Modified 2 Hours Ago by Mery Sans</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-secondary);"><use href="#folder"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Contracts</a><span class="list__subtitle">Modified 1 Second Ago by Carolina</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-primary);"><use href="#document-text"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">My Content_test</a><span class="list__subtitle">Modified 8 Hours Ago by Carolina</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-success);"><use href="#blogs"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Conversational AI</a><span class="list__subtitle">Modified 3 Minutes Ago by Amanda</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-danger);"><use href="#video"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Update_Video.mov</a><span class="list__subtitle">Modified 8 Hours Ago by Ruth</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-info);"><use href="#document-table"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Report.xlsx</a><span class="list__subtitle">Modified 8 Hours Ago by Carolina</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-warning);"><use href="#document-pdf"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">About Liferay</a><span class="list__subtitle">Modified 8 Hours Ago by Amanda</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                  <li class="list__row">
+                    <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-info);"><use href="#document-default"></use></svg></span>
+                    <div class="list__content"><a href="#" class="list__title">Client.docx</a><span class="list__subtitle">Modified 8 Hours Ago by Amanda</span></div>
+                    <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                  </li>
+                </ul>
+                <nav class="pagination" aria-label="Pagination">
+                  <button class="pagination__size btn btn--borderless btn--sm">8 Items <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                  <span class="pagination__summary">Showing 1 to 12 of 12 entries.</span>
+                  <ul class="pagination__pages">
+                    <li><button class="pagination__btn" aria-label="Previous"><svg class="lexicon-icon"><use href="#angle-left"></use></svg></button></li>
+                    <li><button class="pagination__btn is-active" aria-current="page">1</button></li>
+                    <li><button class="pagination__btn">2</button></li>
+                    <li><button class="pagination__btn">3</button></li>
+                    <li><span class="pagination__ellipsis">…</span></li>
+                    <li><button class="pagination__btn">8</button></li>
+                    <li><button class="pagination__btn" aria-label="Next"><svg class="lexicon-icon"><use href="#angle-right"></use></svg></button></li>
+                  </ul>
+                </nav>
+              </div>
+              <div class="split-row__side">
+                <div class="side-card__header">My Workflow Tasks</div>
+                <div class="empty-state empty-state--sm">
+                  <div class="empty-state__media"><svg class="lexicon-icon"><use href="#document"></use></svg></div>
+                  <h2 class="empty-state__title">No Tasks</h2>
+                  <p class="empty-state__text">There are no tasks assigned to you.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═══════════════════════ DASHBOARD ═══════════════════════ -->
+          <section class="view view--padded" id="view-dashboard" hidden>
+            <div style="display:flex; gap: var(--spacing-4);">
+              <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#catalog"></use></svg> My Spaces <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+              <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#globe"></use></svg> All Languages <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+            </div>
+
+            <div>
+              <div class="section-label" style="margin-bottom: var(--spacing-4);"><svg class="lexicon-icon lexicon-icon-sm"><use href="#add-cell"></use></svg> What's New</div>
+              <div class="metric-row">
+                <div class="metric-card">
+                  <div class="metric-card__head"><strong>Content</strong><span style="display:flex; align-items:center; gap: var(--spacing-3);"><button class="btn btn--borderless btn--sm">Last 7 Days <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></span></div>
+                  <p class="metric-card__desc">This metric calculates the total amount of content assets created in your spaces.</p>
+                  <div class="metric-card__value">0 new content items</div>
+                  <p class="metric-card__delta">0% vs previous period</p>
+                  <div class="metric-card__foot">
+                    <span><svg class="lexicon-icon lexicon-icon-sm"><use href="#vocabulary"></use></svg> 0 Vocabularies</span>
+                    <span><svg class="lexicon-icon lexicon-icon-sm"><use href="#catalog"></use></svg> 0 Categories</span>
+                    <span><svg class="lexicon-icon lexicon-icon-sm"><use href="#tag"></use></svg> 0 Tags</span>
+                  </div>
+                </div>
+                <div class="metric-card">
+                  <div class="metric-card__head"><strong>Files</strong><span style="display:flex; align-items:center; gap: var(--spacing-3);"><button class="btn btn--borderless btn--sm">Last 7 Days <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></span></div>
+                  <p class="metric-card__desc">This metric calculates the total amount of files created in your spaces.</p>
+                  <div class="metric-card__value">0 new files</div>
+                  <p class="metric-card__delta">0% vs previous period</p>
+                  <div class="metric-card__foot">
+                    <span><svg class="lexicon-icon lexicon-icon-sm"><use href="#vocabulary"></use></svg> 0 Vocabularies</span>
+                    <span><svg class="lexicon-icon lexicon-icon-sm"><use href="#catalog"></use></svg> 0 Categories</span>
+                    <span><svg class="lexicon-icon lexicon-icon-sm"><use href="#tag"></use></svg> 0 Tags</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="section-label" style="margin-bottom: var(--spacing-4);"><svg class="lexicon-icon lexicon-icon-sm"><use href="#add-cell"></use></svg> Assets Distribution</div>
+              <div class="wide-card">
+                <h3 class="wide-card__title">Inventory Analysis</h3>
+                <p class="wide-card__desc">This report provides a breakdown of all assets by categorization, structure type, or space.</p>
+                <div class="empty-state">
+                  <div class="empty-state__media"><svg class="lexicon-icon"><use href="#analytics"></use></svg></div>
+                  <h2 class="empty-state__title">No Assets Yet</h2>
+                  <p class="empty-state__text">There are no assets created in the spaces.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═══════════════════════ SHARED WITH ME ═══════════════════════ -->
+          <section class="view" id="view-shared" hidden>
+            <div class="management-toolbar">
+              <div class="management-toolbar__bar">
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#filter"></use></svg> Filter <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#order-list-down"></use></svg> Order <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <div class="management-toolbar__search">
+                  <div class="search">
+                    <input class="input__field search__field" type="search" placeholder="Search">
+                    <button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button>
+                  </div>
+                </div>
+                <button class="btn btn--secondary btn--sm" type="button">Default View <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="More view options"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon js-info-toggle" type="button" aria-label="Toggle details panel" aria-pressed="false"><svg class="lexicon-icon"><use href="#info-circle-open"></use></svg></button>
+              </div>
+            </div>
+            <div>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th class="table__cell--gutter"><label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></th>
+                    <th><span style="display:inline-flex; align-items:center; gap: var(--spacing-1);">Title <svg class="lexicon-icon-sm"><use href="#order-list-down"></use></svg></span></th>
+                    <th>Type</th>
+                    <th>Shared by</th>
+                    <th>Shared Date</th>
+                    <th>Modified</th>
+                    <th class="table__cell--gutter"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td>
+                    <td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-secondary);"><use href="#folder"></use></svg><a href="#" class="table__title">Employees</a></span></td>
+                    <td>Folder</td>
+                    <td>Amanda</td>
+                    <td>4 Months Ago</td>
+                    <td>20 Hours Ago</td>
+                    <td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td>
+                  </tr>
+                  <tr>
+                    <td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td>
+                    <td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-danger);"><use href="#video"></use></svg><a href="#" class="table__title">Onboarding Video</a></span></td>
+                    <td>External Video Shortcut</td>
+                    <td>Ruth A.</td>
+                    <td>4 Months Ago</td>
+                    <td>20 Hours Ago</td>
+                    <td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td>
+                  </tr>
+                  <tr>
+                    <td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td>
+                    <td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-info);"><use href="#document-table"></use></svg><a href="#" class="table__title">Report</a></span></td>
+                    <td>Basic Document</td>
+                    <td>Carolina R.</td>
+                    <td>4 Months Ago</td>
+                    <td>20 Hours Ago</td>
+                    <td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td>
+                  </tr>
+                  <tr>
+                    <td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td>
+                    <td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-info);"><use href="#document-default"></use></svg><a href="#" class="table__title">Partner Contract</a></span></td>
+                    <td>Basic Document</td>
+                    <td>Maria M.</td>
+                    <td>4 Months Ago</td>
+                    <td>20 Hours Ago</td>
+                    <td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td>
+                  </tr>
+                </tbody>
+              </table>
+              <nav class="pagination" aria-label="Pagination" style="margin-top: var(--spacing-4);">
+                <button class="pagination__size btn btn--borderless btn--sm">20 Items <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <span class="pagination__summary">Showing 1 to 6 of 6 entries.</span>
+                <ul class="pagination__pages"><li><button class="pagination__btn is-active" aria-current="page">1</button></li></ul>
+              </nav>
+            </div>
+          </section>
+
+          <!-- ═══════════════════════ ALL (built earlier) ═══════════════════════ -->
+          <section class="view" id="view-all">
+
+            <div class="stat-cards">
+              <div class="stat-card">
+                <span class="stat-card__icon stat-card__icon--secondary"><svg class="lexicon-icon"><use href="#pencil"></use></svg></span>
+                <span class="stat-card__body"><span class="stat-card__value">8</span><span class="stat-card__label">In Draft</span></span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-card__icon stat-card__icon--warning"><svg class="lexicon-icon"><use href="#flag-full"></use></svg></span>
+                <span class="stat-card__body"><span class="stat-card__value">12</span><span class="stat-card__label">Expiring Soon</span></span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-card__icon stat-card__icon--danger"><svg class="lexicon-icon"><use href="#warning-full"></use></svg></span>
+                <span class="stat-card__body"><span class="stat-card__value">7</span><span class="stat-card__label">Expired</span></span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-card__icon stat-card__icon--info"><svg class="lexicon-icon"><use href="#squares-clock"></use></svg></span>
+                <span class="stat-card__body"><span class="stat-card__value">3</span><span class="stat-card__label">Review Date Overdue</span></span>
+              </div>
+            </div>
+
+            <div class="management-toolbar">
+              <div class="management-toolbar__bar">
+                <label class="checkbox" aria-label="Select all">
+                  <input type="checkbox" class="checkbox__input">
+                  <span class="checkbox__box">
+                    <svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg>
+                    <svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg>
+                  </span>
+                </label>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#filter"></use></svg> Filter <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#order-list-down"></use></svg> Order <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <div class="management-toolbar__search">
+                  <div class="search">
+                    <input class="input__field search__field" type="search" placeholder="Search…">
+                    <button class="search__clear" aria-label="Clear" hidden type="button"><svg class="lexicon-icon"><use href="#times-circle-full"></use></svg></button>
+                    <button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button>
+                  </div>
+                </div>
+                <button class="btn btn--secondary btn--sm" type="button">Default View <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="More view options"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button" aria-label="Switch view"><svg class="lexicon-icon"><use href="#list"></use></svg><svg class="lexicon-icon"><use href="#caret-double-l"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#plus"></use></svg> New <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon js-info-toggle" type="button" aria-label="Toggle details panel" aria-pressed="false"><svg class="lexicon-icon"><use href="#info-circle-open"></use></svg></button>
+              </div>
+            </div>
+
+            <div>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th class="table__cell--gutter"><label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg><svg class="checkbox__icon checkbox__icon--hr"><use href="#hr"></use></svg></span></label></th>
+                    <th><span style="display:inline-flex; align-items:center; gap: var(--spacing-1);">Title <svg class="lexicon-icon-sm"><use href="#order-list-down"></use></svg></span></th>
+                    <th>Author</th>
+                    <th>Type</th>
+                    <th>Space</th>
+                    <th>Modified</th>
+                    <th>Status</th>
+                    <th class="table__cell--gutter"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-primary);"><use href="#document-text"></use></svg><a href="#" class="table__title">Case Study</a></span></td><td>Carolina</td><td>Basic Content</td><td>Marketing</td><td>1 Second Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-info);"><use href="#document-image"></use></svg><a href="#" class="table__title">Madrid.jpg</a></span></td><td>Amanda</td><td>Basic Document</td><td>Marketing</td><td>3 Minutes Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Tech and AI</a></span></td><td>Maria M.</td><td>News</td><td>Marketing</td><td>11 Minutes Ago</td><td><span class="label label--sm label--info">Schedule</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-danger);"><use href="#video"></use></svg><a href="#" class="table__title">Update_Video.mov</a></span></td><td>Ruth</td><td>External Video Shortcut</td><td>HR</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-info);"><use href="#document-table"></use></svg><a href="#" class="table__title">Report.xlsx</a></span></td><td>Carolina</td><td>Basic Document</td><td>HR</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-info);"><use href="#document-default"></use></svg><a href="#" class="table__title">Client.docx</a></span></td><td>Amanda</td><td>Basic Document</td><td>HR</td><td>8 Hours Ago</td><td><span class="label label--sm label--danger">Expired</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-warning);"><use href="#document-pdf"></use></svg><a href="#" class="table__title">About Liferay</a></span></td><td>Amanda</td><td>Knowledge Base</td><td>HR</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Conversational AI</a></span></td><td>Amanda</td><td>News</td><td>Marketing</td><td>3 Minutes Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-warning);"><use href="#document-pdf"></use></svg><a href="#" class="table__title">Using Figma.pdf</a></span></td><td>Maria M.</td><td>Basic Document</td><td>Marketing</td><td>11 Minutes Ago</td><td><span class="label label--sm label--info">Schedule</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-danger);"><use href="#video"></use></svg><a href="#" class="table__title">Update_Video.mov</a></span></td><td>Ruth</td><td>External Video Shortcut</td><td>HR</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-primary);"><use href="#document-text"></use></svg><a href="#" class="table__title">My Content_test</a></span></td><td>Carolina</td><td>Basic Content</td><td>Marketing</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Last trends in Tech</a></span></td><td>Amanda</td><td>Blog</td><td>Marketing</td><td>8 Hours Ago</td><td><span class="label label--sm label--danger">Expired</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <nav class="pagination" aria-label="Pagination">
+              <button class="pagination__size btn btn--borderless btn--sm">20 Items <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+              <span class="pagination__summary">Showing 1 to 12 of 12 entries.</span>
+              <ul class="pagination__pages">
+                <li><button class="pagination__btn" aria-label="Previous"><svg class="lexicon-icon"><use href="#angle-left"></use></svg></button></li>
+                <li><button class="pagination__btn is-active" aria-current="page">1</button></li>
+                <li><button class="pagination__btn" aria-label="Next"><svg class="lexicon-icon"><use href="#angle-right"></use></svg></button></li>
+              </ul>
+            </nav>
+          </section>
+
+          <!-- ═══════════════════════ CONTENT ═══════════════════════ -->
+          <section class="view" id="view-content" hidden>
+            <div class="management-toolbar">
+              <div class="management-toolbar__bar">
+                <label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#filter"></use></svg> Filter <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#order-list-down"></use></svg> Order <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <div class="management-toolbar__search"><div class="search"><input class="input__field search__field" type="search" placeholder="Search…"><button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button></div></div>
+                <button class="btn btn--secondary btn--sm" type="button">Default View <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="More view options"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button" aria-label="Switch view"><svg class="lexicon-icon"><use href="#list"></use></svg><svg class="lexicon-icon"><use href="#caret-double-l"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#plus"></use></svg> New <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon js-info-toggle" type="button" aria-label="Toggle details panel" aria-pressed="false"><svg class="lexicon-icon"><use href="#info-circle-open"></use></svg></button>
+              </div>
+            </div>
+            <div>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th class="table__cell--gutter"><label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></th>
+                    <th>Title</th><th>Author</th><th>Type</th><th>Space</th><th>Modified</th><th>Status</th>
+                    <th class="table__cell--gutter"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-secondary);"><use href="#folder"></use></svg><a href="#" class="table__title">Contracts</a></span></td><td>Carolina</td><td>Folder</td><td><span style="display:inline-flex; align-items:center; gap: var(--spacing-2);"><span class="sticker sticker--outline sticker--sm" style="background:#f2e5ff; color:#aa33ff; border-color:#aa33ff;">M</span>Marketing</span></td><td>1 Second Ago</td><td>--</td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-primary);"><use href="#document-text"></use></svg><a href="#" class="table__title">Case Study</a></span></td><td>Carolina</td><td>Basic Content</td><td><span style="display:inline-flex; align-items:center; gap: var(--spacing-2);"><span class="sticker sticker--outline sticker--sm" style="background:#f2e5ff; color:#aa33ff; border-color:#aa33ff;">M</span>Marketing</span></td><td>1 Second Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Tech and AI</a></span></td><td>Maria M.</td><td>News</td><td><span style="display:inline-flex; align-items:center; gap: var(--spacing-2);"><span class="sticker sticker--outline sticker--sm" style="background:#f2e5ff; color:#aa33ff; border-color:#aa33ff;">M</span>Marketing</span></td><td>11 Minutes Ago</td><td><span class="label label--sm label--info">Schedule</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-warning);"><use href="#document-pdf"></use></svg><a href="#" class="table__title">About Liferay</a></span></td><td>Amanda</td><td>Knowledge Base</td><td><span style="display:inline-flex; align-items:center; gap: var(--spacing-2);"><span class="sticker sticker--outline sticker--sm" style="background:#fff6d6; color:#b8860b; border-color:#b8860b;">H</span>HR</span></td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Conversational AI</a></span></td><td>Amanda</td><td>News</td><td><span style="display:inline-flex; align-items:center; gap: var(--spacing-2);"><span class="sticker sticker--outline sticker--sm" style="background:#f2e5ff; color:#aa33ff; border-color:#aa33ff;">M</span>Marketing</span></td><td>3 Minutes Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-primary);"><use href="#document-text"></use></svg><a href="#" class="table__title">My Content_test</a></span></td><td>Carolina</td><td>Basic Content</td><td><span style="display:inline-flex; align-items:center; gap: var(--spacing-2);"><span class="sticker sticker--outline sticker--sm" style="background:#f2e5ff; color:#aa33ff; border-color:#aa33ff;">M</span>Marketing</span></td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Last trends in Tech</a></span></td><td>Amanda</td><td>Blog</td><td><span style="display:inline-flex; align-items:center; gap: var(--spacing-2);"><span class="sticker sticker--outline sticker--sm" style="background:#f2e5ff; color:#aa33ff; border-color:#aa33ff;">M</span>Marketing</span></td><td>8 Hours Ago</td><td><span class="label label--sm label--danger">Expired</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                </tbody>
+              </table>
+              <nav class="pagination" aria-label="Pagination" style="margin-top: var(--spacing-4);">
+                <button class="pagination__size btn btn--borderless btn--sm">20 Items <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <span class="pagination__summary">Showing 1 to 7 of 7 entries.</span>
+                <ul class="pagination__pages"><li><button class="pagination__btn is-active" aria-current="page">1</button></li></ul>
+              </nav>
+            </div>
+          </section>
+
+          <!-- ═══════════════════════ FILES ═══════════════════════ -->
+          <section class="view view--padded" id="view-files" hidden>
+            <div class="management-toolbar">
+              <div class="management-toolbar__bar">
+                <label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#filter"></use></svg> Filter <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <div class="management-toolbar__search"><div class="search"><input class="input__field search__field" type="search" placeholder="Search"><button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button></div></div>
+                <button class="btn btn--secondary btn--sm" type="button" aria-label="Switch view"><svg class="lexicon-icon"><use href="#list"></use></svg><svg class="lexicon-icon"><use href="#caret-double-l"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#plus"></use></svg> New <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon js-info-toggle" type="button" aria-label="Toggle details panel" aria-pressed="false"><svg class="lexicon-icon"><use href="#info-circle-open"></use></svg></button>
+              </div>
+            </div>
+            <div class="file-grid">
+              <article class="card"><label class="checkbox card__select" aria-label="Select"><input class="checkbox__input" type="checkbox"><span class="checkbox__box"><svg class="lexicon-icon checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label><div class="card__media"><svg class="lexicon-icon"><use href="#folder"></use></svg></div><div class="card__body"><h3 class="card__title">Brand Assets</h3><p class="card__subtitle">Modified 8 Hours Ago</p></div></article>
+              <article class="card"><label class="checkbox card__select" aria-label="Select"><input class="checkbox__input" type="checkbox"><span class="checkbox__box"><svg class="lexicon-icon checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label><div class="card__media" style="background-image:url('https://images.unsplash.com/photo-1543783207-ec64e4d95325?w=400&h=300&fit=crop&auto=format'); background-size:cover; background-position:center;"></div><div class="card__body"><h3 class="card__title">Madrid.jpg</h3><p class="card__subtitle">Modified 3 Minutes Ago</p><span class="label label--sm label--success">Approved</span></div></article>
+              <article class="card"><label class="checkbox card__select" aria-label="Select"><input class="checkbox__input" type="checkbox"><span class="checkbox__box"><svg class="lexicon-icon checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label><div class="card__media"><svg class="lexicon-icon" style="color: var(--color-warning);"><use href="#document-pdf"></use></svg></div><div class="card__body"><h3 class="card__title">Using Figma.pdf</h3><p class="card__subtitle">Modified 11 Minutes Ago</p><span class="label label--sm label--info">Scheduled</span></div></article>
+              <article class="card"><label class="checkbox card__select" aria-label="Select"><input class="checkbox__input" type="checkbox"><span class="checkbox__box"><svg class="lexicon-icon checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label><div class="card__media" style="background-image:url('https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=400&h=300&fit=crop&auto=format'); background-size:cover; background-position:center;"></div><div class="card__body"><h3 class="card__title">Update_Video.mov</h3><p class="card__subtitle">Modified 8 Hours Ago</p><span class="label label--sm label--success">Approved</span></div></article>
+              <article class="card"><label class="checkbox card__select" aria-label="Select"><input class="checkbox__input" type="checkbox"><span class="checkbox__box"><svg class="lexicon-icon checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label><div class="card__media"><svg class="lexicon-icon" style="color: var(--color-info);"><use href="#document-image"></use></svg></div><div class="card__body"><h3 class="card__title">Image.jpg</h3><p class="card__subtitle">Modified 8 Hours Ago</p><span class="label label--sm label--warning">Expiring Soon</span></div></article>
+              <article class="card"><label class="checkbox card__select" aria-label="Select"><input class="checkbox__input" type="checkbox"><span class="checkbox__box"><svg class="lexicon-icon checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label><div class="card__media"><svg class="lexicon-icon" style="color: var(--color-info);"><use href="#document-default"></use></svg></div><div class="card__body"><h3 class="card__title">Client.docx</h3><p class="card__subtitle">Modified 8 Hours Ago</p><span class="label label--sm label--danger">Expired</span></div></article>
+              <article class="card"><label class="checkbox card__select" aria-label="Select"><input class="checkbox__input" type="checkbox"><span class="checkbox__box"><svg class="lexicon-icon checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label><div class="card__media" style="background-image:url('https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=400&h=300&fit=crop&auto=format'); background-size:cover; background-position:center;"></div><div class="card__body"><h3 class="card__title">Image.jpg</h3><p class="card__subtitle">Modified 8 Hours Ago</p><span class="label label--sm label--success">Approved</span></div></article>
+            </div>
+          </section>
+
+          <!-- ═══════════════════════ CONTENT STRUCTURES ═══════════════════════ -->
+          <section class="view" id="view-content-structures" hidden>
+            <div class="management-toolbar">
+              <div class="management-toolbar__bar">
+                <label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#filter"></use></svg> Filter <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#order-list-down"></use></svg> Order <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <div class="management-toolbar__search"><div class="search"><input class="input__field search__field" type="search" placeholder="Search…"><button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button></div></div>
+                <button class="btn btn--secondary btn--sm" type="button">Default View <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="More view options"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button" aria-label="Switch view"><svg class="lexicon-icon"><use href="#list"></use></svg><svg class="lexicon-icon"><use href="#caret-double-l"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#plus"></use></svg> New <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon js-info-toggle" type="button" aria-label="Toggle details panel" aria-pressed="false"><svg class="lexicon-icon"><use href="#info-circle-open"></use></svg></button>
+              </div>
+            </div>
+            <div>
+              <table class="table">
+                <thead><tr><th class="table__cell--gutter"><label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></th><th>Title</th><th>Author</th><th>Type</th><th>Modified</th><th>Status</th><th class="table__cell--gutter"></th></tr></thead>
+                <tbody>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Case Study</a></span></td><td>Maria M.</td><td>News</td><td>11 Minutes Ago</td><td><span class="label label--sm label--info">Schedule</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-warning);"><use href="#document-pdf"></use></svg><a href="#" class="table__title">About Liferay</a></span></td><td>Amanda</td><td>Knowledge Base</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Conversational AI</a></span></td><td>Amanda</td><td>News</td><td>3 Minutes Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-primary);"><use href="#document-text"></use></svg><a href="#" class="table__title">My Content_test</a></span></td><td>Carolina</td><td>Basic Content</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                  <tr><td class="table__cell--gutter"><label class="checkbox" aria-label="Select row"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Last trends in Tech</a></span></td><td>Amanda</td><td>Blog</td><td>8 Hours Ago</td><td><span class="label label--sm label--danger">Expired</span></td><td class="table__cell--gutter"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></td></tr>
+                </tbody>
+              </table>
+              <nav class="pagination" aria-label="Pagination" style="margin-top: var(--spacing-4);">
+                <button class="pagination__size btn btn--borderless btn--sm">20 Items <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <span class="pagination__summary">Showing 1 to 7 of 7 entries.</span>
+                <ul class="pagination__pages"><li><button class="pagination__btn is-active" aria-current="page">1</button></li></ul>
+              </nav>
+            </div>
+          </section>
+
+          <!-- ═══════════════════════ CATEGORIZATION ═══════════════════════ -->
+          <section class="view view--padded" id="view-categorization" hidden>
+            <nav class="tabs" role="tablist">
+              <button class="tabs__tab is-active" role="tab" aria-selected="true">Vocabularies</button>
+              <button class="tabs__tab" role="tab">Tags</button>
+            </nav>
+            <div class="empty-state">
+              <div class="empty-state__media"><svg class="lexicon-icon"><use href="#vocabulary"></use></svg></div>
+              <h2 class="empty-state__title">No Vocabularies Yet</h2>
+              <p class="empty-state__text">Vocabularies are needed to create categories.</p>
+              <button class="btn btn--primary">New</button>
+            </div>
+          </section>
+
+          <!-- ═══════════════════════ PROJECTS / TASKS (no Figma reference — generic placeholder) ═══════════════════════ -->
+          <section class="view view--padded" id="view-projects" hidden>
+            <div class="empty-state">
+              <div class="empty-state__media"><svg class="lexicon-icon"><use href="#catalog"></use></svg></div>
+              <h2 class="empty-state__title">No Projects Yet</h2>
+              <p class="empty-state__text">Projects help you plan and track work across your spaces.</p>
+              <button class="btn btn--primary">New Project</button>
+            </div>
+          </section>
+
+          <section class="view view--padded" id="view-tasks" hidden>
+            <div class="empty-state">
+              <div class="empty-state__media"><svg class="lexicon-icon"><use href="#document"></use></svg></div>
+              <h2 class="empty-state__title">No Tasks</h2>
+              <p class="empty-state__text">There are no tasks assigned to you.</p>
+            </div>
+          </section>
+
+          <!-- ═══════════════════════ SPACES (Marketing / HR / Campaigns) — overview + drill-down (Content/Files/folder) ═══════════════════════ -->
+
+          <!-- Marketing — overview -->
+          <section class="view view--padded" id="view-space-marketing" hidden>
+            <div class="space-overview">
+              <div class="space-overview__col">
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Content</strong><a href="#" class="js-goto" data-target="space-marketing-content">View All Content</a></div>
+                  <ul class="list" style="border: none; border-radius: 0;">
+                    <li class="list__row">
+                      <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-primary);"><use href="#document-text"></use></svg></span>
+                      <div class="list__content"><a href="#" class="list__title js-goto" data-target="space-marketing-content">Case Study</a><span class="list__subtitle">Modified 1 Second Ago by Carolina</span></div>
+                      <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                    </li>
+                    <li class="list__row">
+                      <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-success);"><use href="#blogs"></use></svg></span>
+                      <div class="list__content"><a href="#" class="list__title js-goto" data-target="space-marketing-content">Tech and AI</a><span class="list__subtitle">Modified 11 Minutes Ago by Maria M.</span></div>
+                      <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                    </li>
+                    <li class="list__row">
+                      <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-success);"><use href="#blogs"></use></svg></span>
+                      <div class="list__content"><a href="#" class="list__title js-goto" data-target="space-marketing-content">Conversational AI</a><span class="list__subtitle">Modified 3 Minutes Ago by Amanda</span></div>
+                      <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                    </li>
+                  </ul>
+                </div>
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Files</strong><a href="#" class="js-goto" data-target="space-marketing-files">View All Files</a></div>
+                  <div class="file-grid" style="padding: var(--spacing-5);">
+                    <article class="card js-goto" data-target="space-marketing-files"><div class="card__media" style="background-image:url('https://images.unsplash.com/photo-1543783207-ec64e4d95325?w=400&h=300&fit=crop&auto=format'); background-size:cover; background-position:center;"></div><div class="card__body"><h3 class="card__title">Madrid.jpg</h3><p class="card__subtitle">Modified 3 Minutes Ago</p><span class="label label--sm label--success">Approved</span></div></article>
+                    <article class="card js-goto" data-target="space-marketing-files"><div class="card__media"><svg class="lexicon-icon" style="color: var(--color-warning);"><use href="#document-pdf"></use></svg></div><div class="card__body"><h3 class="card__title">Using Figma.pdf</h3><p class="card__subtitle">Modified 11 Minutes Ago</p><span class="label label--sm label--info">Scheduled</span></div></article>
+                  </div>
+                </div>
+              </div>
+              <div class="space-overview__col">
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Members (29)</strong><a href="#">View All Members</a></div>
+                  <div class="member-row">
+                    <span class="member-row__avatar"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=64&h=64&fit=crop&auto=format" alt=""></span>
+                    <span class="member-row__name">Arnold Daves <span class="member-row__you">(you)</span></span>
+                  </div>
+                  <div class="member-row">
+                    <span class="member-row__avatar"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=64&h=64&fit=crop&auto=format" alt=""></span>
+                    <span class="member-row__name">Mery Sans</span>
+                  </div>
+                  <div class="member-row">
+                    <span class="member-row__avatar"><img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=64&h=64&fit=crop&auto=format" alt=""></span>
+                    <span class="member-row__name">Carolina Rodríguez</span>
+                  </div>
+                  <div class="member-row">
+                    <span class="member-row__avatar sticker sticker--outline" style="background: var(--color-light); color: var(--color-secondary);"><svg class="lexicon-icon lexicon-icon-sm"><use href="#users"></use></svg></span>
+                    <span class="member-row__name">Marketing <span class="member-row__meta">(20 members)</span></span>
+                  </div>
+                </div>
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Sites</strong><a href="#">View All Sites</a></div>
+                  <div class="empty-state empty-state--sm">
+                    <div class="empty-state__media"><svg class="lexicon-icon"><use href="#globe"></use></svg></div>
+                    <h2 class="empty-state__title">No Sites Connected Yet</h2>
+                    <p class="empty-state__text">Connect Sites within this space.</p>
+                    <button class="btn btn--primary">Connect</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Marketing — Content (drill level 1) -->
+          <section class="view" id="view-space-marketing-content" hidden>
+            <div class="management-toolbar">
+              <div class="management-toolbar__bar">
+                <label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#filter"></use></svg> Filter <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#order-list-down"></use></svg> Order <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <div class="management-toolbar__search"><div class="search"><input class="input__field search__field" type="search" placeholder="Search…"><button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button></div></div>
+                <button class="btn btn--secondary btn--sm" type="button">Default View <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon" type="button" aria-label="More view options"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button" aria-label="Switch view"><svg class="lexicon-icon"><use href="#list"></use></svg><svg class="lexicon-icon"><use href="#caret-double-l"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#plus"></use></svg> New <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon js-info-toggle" type="button" aria-label="Toggle details panel" aria-pressed="false"><svg class="lexicon-icon"><use href="#info-circle-open"></use></svg></button>
+              </div>
+            </div>
+            <div>
+              <table class="table">
+                <thead><tr><th class="table__cell--gutter"></th><th>Title</th><th>Author</th><th>Type</th><th>Modified</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td class="table__cell--gutter"></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-secondary);"><use href="#folder"></use></svg><a href="#" class="table__title js-goto" data-target="space-marketing-folder">Contracts</a></span></td><td>Carolina</td><td>Folder</td><td>1 Second Ago</td><td>--</td></tr>
+                  <tr><td class="table__cell--gutter"></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-primary);"><use href="#document-text"></use></svg><a href="#" class="table__title">Case Study</a></span></td><td>Carolina</td><td>Basic Content</td><td>1 Second Ago</td><td><span class="label label--sm label--success">Approved</span></td></tr>
+                  <tr><td class="table__cell--gutter"></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Tech and AI</a></span></td><td>Maria M.</td><td>News</td><td>11 Minutes Ago</td><td><span class="label label--sm label--info">Schedule</span></td></tr>
+                  <tr><td class="table__cell--gutter"></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-warning);"><use href="#document-pdf"></use></svg><a href="#" class="table__title">About Liferay</a></span></td><td>Amanda</td><td>Knowledge Base</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td></tr>
+                  <tr><td class="table__cell--gutter"></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Conversational AI</a></span></td><td>Amanda</td><td>News</td><td>3 Minutes Ago</td><td><span class="label label--sm label--success">Approved</span></td></tr>
+                  <tr><td class="table__cell--gutter"></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-primary);"><use href="#document-text"></use></svg><a href="#" class="table__title">My Content_test</a></span></td><td>Carolina</td><td>Basic Content</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td></tr>
+                  <tr><td class="table__cell--gutter"></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-success);"><use href="#blogs"></use></svg><a href="#" class="table__title">Last trends in Tech</a></span></td><td>Amanda</td><td>Blog</td><td>8 Hours Ago</td><td><span class="label label--sm label--danger">Expired</span></td></tr>
+                </tbody>
+              </table>
+              <nav class="pagination" aria-label="Pagination" style="margin-top: var(--spacing-4);">
+                <button class="pagination__size btn btn--borderless btn--sm">20 Items <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <span class="pagination__summary">Showing 1 to 7 of 7 entries.</span>
+                <ul class="pagination__pages"><li><button class="pagination__btn is-active" aria-current="page">1</button></li></ul>
+              </nav>
+            </div>
+          </section>
+
+          <!-- Marketing — Files (drill level 1) -->
+          <section class="view view--padded" id="view-space-marketing-files" hidden>
+            <div class="management-toolbar">
+              <div class="management-toolbar__bar">
+                <label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#filter"></use></svg> Filter <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <div class="management-toolbar__search"><div class="search"><input class="input__field search__field" type="search" placeholder="Search"><button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button></div></div>
+                <button class="btn btn--secondary btn--sm" type="button" aria-label="Switch view"><svg class="lexicon-icon"><use href="#list"></use></svg><svg class="lexicon-icon"><use href="#caret-double-l"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#plus"></use></svg> New <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon js-info-toggle" type="button" aria-label="Toggle details panel" aria-pressed="false"><svg class="lexicon-icon"><use href="#info-circle-open"></use></svg></button>
+              </div>
+            </div>
+            <div class="file-grid">
+              <article class="card"><div class="card__media" style="background-image:url('https://images.unsplash.com/photo-1543783207-ec64e4d95325?w=400&h=300&fit=crop&auto=format'); background-size:cover; background-position:center;"></div><div class="card__body"><h3 class="card__title">Madrid.jpg</h3><p class="card__subtitle">Modified 3 Minutes Ago</p><span class="label label--sm label--success">Approved</span></div></article>
+              <article class="card"><div class="card__media"><svg class="lexicon-icon" style="color: var(--color-warning);"><use href="#document-pdf"></use></svg></div><div class="card__body"><h3 class="card__title">Using Figma.pdf</h3><p class="card__subtitle">Modified 11 Minutes Ago</p><span class="label label--sm label--info">Scheduled</span></div></article>
+            </div>
+          </section>
+
+          <!-- Marketing — folder drill (level 2) -->
+          <section class="view view--padded" id="view-space-marketing-folder" hidden>
+            <div class="empty-state">
+              <div class="empty-state__media"><svg class="lexicon-icon"><use href="#folder"></use></svg></div>
+              <h2 class="empty-state__title">No Items in This Folder</h2>
+              <p class="empty-state__text">Items added to Contracts will show up here.</p>
+              <button class="btn btn--primary">New</button>
+            </div>
+          </section>
+
+          <!-- HR — overview -->
+          <section class="view view--padded" id="view-space-hr" hidden>
+            <div class="space-overview">
+              <div class="space-overview__col">
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Content</strong><a href="#" class="js-goto" data-target="space-hr-content">View All Content</a></div>
+                  <ul class="list" style="border: none; border-radius: 0;">
+                    <li class="list__row">
+                      <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-warning);"><use href="#document-pdf"></use></svg></span>
+                      <div class="list__content"><a href="#" class="list__title js-goto" data-target="space-hr-content">About Liferay</a><span class="list__subtitle">Modified 8 Hours Ago by Amanda</span></div>
+                      <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                    </li>
+                    <li class="list__row">
+                      <span class="list__sticker"><svg class="lexicon-icon" style="color: var(--color-info);"><use href="#document-default"></use></svg></span>
+                      <div class="list__content"><a href="#" class="list__title js-goto" data-target="space-hr-content">Client.docx</a><span class="list__subtitle">Modified 8 Hours Ago by Amanda</span></div>
+                      <div class="list__actions"><button class="btn btn--borderless btn--sm btn--icon" aria-label="More"><svg class="lexicon-icon"><use href="#ellipsis-v"></use></svg></button></div>
+                    </li>
+                  </ul>
+                </div>
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Files</strong><a href="#" class="js-goto" data-target="space-hr-files">View All Files</a></div>
+                  <div class="file-grid" style="padding: var(--spacing-5);">
+                    <article class="card js-goto" data-target="space-hr-files"><div class="card__media" style="background-image:url('https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=400&h=300&fit=crop&auto=format'); background-size:cover; background-position:center;"></div><div class="card__body"><h3 class="card__title">Update_Video.mov</h3><p class="card__subtitle">Modified 8 Hours Ago</p><span class="label label--sm label--success">Approved</span></div></article>
+                    <article class="card js-goto" data-target="space-hr-files"><div class="card__media"><svg class="lexicon-icon" style="color: var(--color-info);"><use href="#document-table"></use></svg></div><div class="card__body"><h3 class="card__title">Report.xlsx</h3><p class="card__subtitle">Modified 8 Hours Ago</p><span class="label label--sm label--success">Approved</span></div></article>
+                  </div>
+                </div>
+              </div>
+              <div class="space-overview__col">
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Members (11)</strong><a href="#">View All Members</a></div>
+                  <div class="member-row">
+                    <span class="member-row__avatar"><img src="https://images.unsplash.com/photo-1489980557514-251d61e3eeb6?w=64&h=64&fit=crop&auto=format" alt=""></span>
+                    <span class="member-row__name">Ruth Alves</span>
+                  </div>
+                  <div class="member-row">
+                    <span class="member-row__avatar"><img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=64&h=64&fit=crop&auto=format" alt=""></span>
+                    <span class="member-row__name">Amanda</span>
+                  </div>
+                  <div class="member-row">
+                    <span class="member-row__avatar sticker sticker--outline" style="background: var(--color-light); color: var(--color-secondary);"><svg class="lexicon-icon lexicon-icon-sm"><use href="#users"></use></svg></span>
+                    <span class="member-row__name">HR <span class="member-row__meta">(9 members)</span></span>
+                  </div>
+                </div>
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Sites</strong><a href="#">View All Sites</a></div>
+                  <div class="empty-state empty-state--sm">
+                    <div class="empty-state__media"><svg class="lexicon-icon"><use href="#globe"></use></svg></div>
+                    <h2 class="empty-state__title">No Sites Connected Yet</h2>
+                    <p class="empty-state__text">Connect Sites within this space.</p>
+                    <button class="btn btn--primary">Connect</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- HR — Content (drill level 1) -->
+          <section class="view" id="view-space-hr-content" hidden>
+            <div class="management-toolbar">
+              <div class="management-toolbar__bar">
+                <label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#filter"></use></svg> Filter <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#order-list-down"></use></svg> Order <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <div class="management-toolbar__search"><div class="search"><input class="input__field search__field" type="search" placeholder="Search…"><button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button></div></div>
+                <button class="btn btn--secondary btn--sm" type="button">Default View <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#plus"></use></svg> New <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon js-info-toggle" type="button" aria-label="Toggle details panel" aria-pressed="false"><svg class="lexicon-icon"><use href="#info-circle-open"></use></svg></button>
+              </div>
+            </div>
+            <div>
+              <table class="table">
+                <thead><tr><th class="table__cell--gutter"></th><th>Title</th><th>Author</th><th>Type</th><th>Modified</th><th>Status</th></tr></thead>
+                <tbody>
+                  <tr><td class="table__cell--gutter"></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-danger);"><use href="#video"></use></svg><a href="#" class="table__title">Update_Video.mov</a></span></td><td>Ruth</td><td>External Video Shortcut</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td></tr>
+                  <tr><td class="table__cell--gutter"></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-info);"><use href="#document-table"></use></svg><a href="#" class="table__title">Report.xlsx</a></span></td><td>Carolina</td><td>Basic Document</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td></tr>
+                  <tr><td class="table__cell--gutter"></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-info);"><use href="#document-default"></use></svg><a href="#" class="table__title">Client.docx</a></span></td><td>Amanda</td><td>Basic Document</td><td>8 Hours Ago</td><td><span class="label label--sm label--danger">Expired</span></td></tr>
+                  <tr><td class="table__cell--gutter"></td><td><span class="table__title-wrap"><svg class="lexicon-icon table__icon" style="color: var(--color-warning);"><use href="#document-pdf"></use></svg><a href="#" class="table__title">About Liferay</a></span></td><td>Amanda</td><td>Knowledge Base</td><td>8 Hours Ago</td><td><span class="label label--sm label--success">Approved</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- HR — Files (drill level 1) -->
+          <section class="view view--padded" id="view-space-hr-files" hidden>
+            <div class="management-toolbar">
+              <div class="management-toolbar__bar">
+                <label class="checkbox" aria-label="Select all"><input type="checkbox" class="checkbox__input"><span class="checkbox__box"><svg class="checkbox__icon checkbox__icon--check"><use href="#check-small"></use></svg></span></label>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#filter"></use></svg> Filter <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <div class="management-toolbar__search"><div class="search"><input class="input__field search__field" type="search" placeholder="Search"><button class="search__submit" aria-label="Search" type="button"><svg class="lexicon-icon"><use href="#search"></use></svg></button></div></div>
+                <button class="btn btn--secondary btn--sm" type="button" aria-label="Switch view"><svg class="lexicon-icon"><use href="#list"></use></svg><svg class="lexicon-icon"><use href="#caret-double-l"></use></svg></button>
+                <button class="btn btn--secondary btn--sm" type="button"><svg class="lexicon-icon"><use href="#plus"></use></svg> New <svg class="lexicon-icon"><use href="#caret-bottom"></use></svg></button>
+                <button class="btn btn--borderless btn--sm btn--icon js-info-toggle" type="button" aria-label="Toggle details panel" aria-pressed="false"><svg class="lexicon-icon"><use href="#info-circle-open"></use></svg></button>
+              </div>
+            </div>
+            <div class="file-grid">
+              <article class="card"><div class="card__media" style="background-image:url('https://images.unsplash.com/photo-1518791841217-8f162f1e1131?w=400&h=300&fit=crop&auto=format'); background-size:cover; background-position:center;"></div><div class="card__body"><h3 class="card__title">Update_Video.mov</h3><p class="card__subtitle">Modified 8 Hours Ago</p><span class="label label--sm label--success">Approved</span></div></article>
+              <article class="card"><div class="card__media"><svg class="lexicon-icon" style="color: var(--color-info);"><use href="#document-table"></use></svg></div><div class="card__body"><h3 class="card__title">Report.xlsx</h3><p class="card__subtitle">Modified 8 Hours Ago</p><span class="label label--sm label--success">Approved</span></div></article>
+            </div>
+          </section>
+
+          <!-- Campaigns — overview (empty space) -->
+          <section class="view view--padded" id="view-space-campaigns" hidden>
+            <div class="space-overview">
+              <div class="space-overview__col">
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Content</strong><a href="#" class="js-goto" data-target="space-campaigns-content">View All Content</a></div>
+                  <div class="empty-state empty-state--sm">
+                    <div class="empty-state__media"><svg class="lexicon-icon"><use href="#catalog"></use></svg></div>
+                    <h2 class="empty-state__title">No Content Yet</h2>
+                    <p class="empty-state__text">Create and manage content within this space.</p>
+                    <button class="btn btn--primary">New</button>
+                  </div>
+                </div>
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Files</strong><a href="#" class="js-goto" data-target="space-campaigns-files">View All Files</a></div>
+                  <div class="empty-state empty-state--sm">
+                    <div class="empty-state__media"><svg class="lexicon-icon"><use href="#documents-and-media"></use></svg></div>
+                    <h2 class="empty-state__title">No Files Yet</h2>
+                    <p class="empty-state__text">Upload and manage files within this space.</p>
+                    <button class="btn btn--primary">New</button>
+                  </div>
+                </div>
+              </div>
+              <div class="space-overview__col">
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Members (2)</strong><a href="#">View All Members</a></div>
+                  <div class="member-row">
+                    <span class="member-row__avatar"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=64&h=64&fit=crop&auto=format" alt=""></span>
+                    <span class="member-row__name">Arnold Daves <span class="member-row__you">(you)</span></span>
+                  </div>
+                  <div class="member-row">
+                    <span class="member-row__avatar sticker sticker--outline" style="background: var(--color-light); color: var(--color-secondary);"><svg class="lexicon-icon lexicon-icon-sm"><use href="#users"></use></svg></span>
+                    <span class="member-row__name">Campaigns <span class="member-row__meta">(1 member)</span></span>
+                  </div>
+                </div>
+                <div class="space-card">
+                  <div class="space-card__header"><strong>Sites</strong><a href="#">View All Sites</a></div>
+                  <div class="empty-state empty-state--sm">
+                    <div class="empty-state__media"><svg class="lexicon-icon"><use href="#globe"></use></svg></div>
+                    <h2 class="empty-state__title">No Sites Connected Yet</h2>
+                    <p class="empty-state__text">Connect Sites within this space.</p>
+                    <button class="btn btn--primary">Connect</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Campaigns — Content / Files (drill level 1, both empty) -->
+          <section class="view view--padded" id="view-space-campaigns-content" hidden>
+            <div class="empty-state">
+              <div class="empty-state__media"><svg class="lexicon-icon"><use href="#catalog"></use></svg></div>
+              <h2 class="empty-state__title">No Content Yet</h2>
+              <p class="empty-state__text">Content created in the Campaigns space will show up here.</p>
+              <button class="btn btn--primary">New</button>
+            </div>
+          </section>
+
+          <section class="view view--padded" id="view-space-campaigns-files" hidden>
+            <div class="empty-state">
+              <div class="empty-state__media"><svg class="lexicon-icon"><use href="#documents-and-media"></use></svg></div>
+              <h2 class="empty-state__title">No Files Yet</h2>
+              <p class="empty-state__text">Files uploaded to the Campaigns space will show up here.</p>
+              <button class="btn btn--primary">New</button>
+            </div>
+          </section>
+
+          <!-- ═══════════════════════ ALL SPACES ═══════════════════════ -->
+          <section class="view view--padded" id="view-all-spaces" hidden>
+            <div class="space-grid">
+              <article class="card card--centered">
+                <div class="card__media"><span class="sticker sticker--outline sticker--lg" style="background:#f2e5ff; color:#aa33ff; border-color:#aa33ff; width:56px; height:56px; font-size:var(--font-size-lg);">M</span></div>
+                <div class="card__body"><h3 class="card__title">Marketing</h3><p class="card__subtitle">7 assets</p></div>
+              </article>
+              <article class="card card--centered">
+                <div class="card__media"><span class="sticker sticker--outline sticker--lg" style="background:#fff6d6; color:#b8860b; border-color:#b8860b; width:56px; height:56px; font-size:var(--font-size-lg);">H</span></div>
+                <div class="card__body"><h3 class="card__title">HR</h3><p class="card__subtitle">4 assets</p></div>
+              </article>
+              <article class="card card--centered">
+                <div class="card__media"><span class="sticker sticker--outline sticker--lg" style="background:#e1f7e6; color:#1f9254; border-color:#1f9254; width:56px; height:56px; font-size:var(--font-size-lg);">C</span></div>
+                <div class="card__body"><h3 class="card__title">Campaigns</h3><p class="card__subtitle">0 assets</p></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- ═══════════════════════ RECYCLE BIN ═══════════════════════ -->
+          <section class="view view--padded" id="view-recycle-bin" hidden>
+            <div class="empty-state">
+              <div class="empty-state__media"><svg class="lexicon-icon"><use href="#trash"></use></svg></div>
+              <h2 class="empty-state__title">Recycle Bin is Empty</h2>
+              <p class="empty-state__text">Deleted items appear here for 30 days before being permanently removed.</p>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- Details side panel — collapsed to 0 width by default; slides in/out from the right -->
+      <div class="info-panel-wrap" id="info-panel-wrap">
+        <aside class="side-panel side-panel--lg" id="info-panel" role="dialog" aria-labelledby="panel-title" aria-hidden="true">
+          <header class="side-panel__header">
+            <h2 id="panel-title" class="side-panel__title">Details</h2>
+            <button class="btn btn--borderless btn--icon" type="button" aria-label="Notifications">
+              <svg class="lexicon-icon"><use href="#bell-on"></use></svg>
+            </button>
+            <button class="btn btn--borderless btn--icon" type="button" id="panel-close" aria-label="Close">
+              <svg class="lexicon-icon"><use href="#times"></use></svg>
+            </button>
+          </header>
+          <div class="side-panel__body" id="panel-body">
+            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap: var(--spacing-4); padding-top: var(--spacing-9);">
+              <svg class="lexicon-icon" style="width:64px; height:64px; color: var(--color-primary-l1);"><use href="#catalog"></use></svg>
+              <div>
+                <p style="font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); margin: 0 0 var(--spacing-2);">No Item Selected</p>
+                <p style="color: var(--color-secondary); margin: 0;">Select an item to view its details and metadata here.</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  var header = document.getElementById('app-header');
+  var headerTitle = document.getElementById('header-title');
+  var headerTitleMenu = document.getElementById('header-title-menu');
+  var contentScroll = document.getElementById('content-scroll');
+  var panelWrap = document.getElementById('info-panel-wrap');
+  var panel = document.getElementById('info-panel');
+  var panelClose = document.getElementById('panel-close');
+  var navItems = document.querySelectorAll('.vert-nav__item[data-view]');
+
+  var SPACE_META = {
+    marketing: { letter: 'M', bg: '#f2e5ff', color: '#aa33ff', label: 'Marketing', root: 'space-marketing' },
+    hr: { letter: 'H', bg: '#fff6d6', color: '#b8860b', label: 'HR', root: 'space-hr' },
+    campaigns: { letter: 'C', bg: '#e1f7e6', color: '#1f9254', label: 'Campaigns', root: 'space-campaigns' }
+  };
+
+  function spaceView(key, path) {
+    var meta = SPACE_META[key];
+    return { title: meta.label, titleMenu: true, sidebarActive: meta.root, breadcrumb: { meta: meta, path: path || [] } };
+  }
+
+  var VIEWS = {
+    home: { title: 'Home' },
+    dashboard: { title: 'Dashboard' },
+    shared: { title: 'Shared with me' },
+    all: { title: 'All' },
+    content: { title: 'Content' },
+    files: { title: 'Files' },
+    projects: { title: 'Projects' },
+    tasks: { title: 'Tasks' },
+    'content-structures': { title: 'Content Structures', titleMenu: true },
+    categorization: { title: 'Categorization', titleMenu: true },
+    'space-marketing': spaceView('marketing'),
+    'space-marketing-content': spaceView('marketing', [{ label: 'Content', target: 'space-marketing-content' }]),
+    'space-marketing-files': spaceView('marketing', [{ label: 'Files', target: 'space-marketing-files' }]),
+    'space-marketing-folder': spaceView('marketing', [{ label: 'Content', target: 'space-marketing-content' }, { label: 'Contracts', target: 'space-marketing-folder' }]),
+    'space-hr': spaceView('hr'),
+    'space-hr-content': spaceView('hr', [{ label: 'Content', target: 'space-hr-content' }]),
+    'space-hr-files': spaceView('hr', [{ label: 'Files', target: 'space-hr-files' }]),
+    'space-campaigns': spaceView('campaigns'),
+    'space-campaigns-content': spaceView('campaigns', [{ label: 'Content', target: 'space-campaigns-content' }]),
+    'space-campaigns-files': spaceView('campaigns', [{ label: 'Files', target: 'space-campaigns-files' }]),
+    'all-spaces': { title: 'All Spaces' },
+    'recycle-bin': { title: 'Recycle Bin' }
+  };
+
+  function updateDivider() {
+    var scrolled = contentScroll.scrollTop > 0;
+    var panelOpen = panelWrap.classList.contains('is-open');
+    header.classList.toggle('is-scrolled', scrolled || panelOpen);
+  }
+
+  function setPanelOpen(open) {
+    panelWrap.classList.toggle('is-open', open);
+    panel.setAttribute('aria-hidden', String(!open));
+    document.querySelectorAll('.js-info-toggle').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(open));
+      btn.querySelector('use').setAttribute('href', open ? '#info-circle' : '#info-circle-open');
+    });
+    updateDivider();
+  }
+
+  function renderHeaderTitle(cfg) {
+    if (cfg.breadcrumb) {
+      var b = cfg.breadcrumb;
+      var meta = b.meta;
+      var atRoot = b.path.length === 0;
+      var segs = [];
+      segs.push('<span class="sticker sticker--outline" style="background:' + meta.bg + '; color:' + meta.color + '; border-color:' + meta.color + ';">' + meta.letter + '</span>');
+      segs.push(atRoot
+        ? '<span class="header-breadcrumb__current">' + meta.label + '</span>'
+        : '<a href="#" class="header-breadcrumb__space js-goto" data-target="' + meta.root + '">' + meta.label + '</a>');
+      b.path.forEach(function (seg, i) {
+        var isLast = i === b.path.length - 1;
+        segs.push('<svg class="lexicon-icon breadcrumb__sep"><use href="#angle-right"></use></svg>');
+        segs.push(isLast
+          ? '<span class="header-breadcrumb__current">' + seg.label + '</span>'
+          : '<a href="#" class="header-breadcrumb__space js-goto" data-target="' + seg.target + '">' + seg.label + '</a>');
+      });
+      headerTitle.innerHTML = '<span class="header-breadcrumb">' + segs.join('') + '</span>';
+    } else {
+      headerTitle.textContent = cfg.title;
+    }
+  }
+
+  function showView(id) {
+    var cfg = VIEWS[id] || { title: id };
+    document.querySelectorAll('.view').forEach(function (el) { el.hidden = (el.id !== 'view-' + id); });
+    var activeKey = cfg.sidebarActive || id;
+    navItems.forEach(function (el) { el.classList.toggle('is-active', el.getAttribute('data-view') === activeKey); });
+    renderHeaderTitle(cfg);
+    headerTitleMenu.hidden = !cfg.titleMenu;
+    setPanelOpen(false);
+    contentScroll.scrollTop = 0;
+    updateDivider();
+  }
+
+  navItems.forEach(function (el) {
+    el.addEventListener('click', function () { showView(el.getAttribute('data-view')); });
+  });
+
+  contentScroll.addEventListener('scroll', updateDivider);
+  document.addEventListener('click', function (e) {
+    var infoBtn = e.target.closest('.js-info-toggle');
+    if (infoBtn) { setPanelOpen(!panelWrap.classList.contains('is-open')); return; }
+    var gotoEl = e.target.closest('.js-goto');
+    if (gotoEl) { e.preventDefault(); showView(gotoEl.getAttribute('data-target')); }
+  });
+  panelClose.addEventListener('click', function () { setPanelOpen(false); });
+
+  updateDivider();
+</script>
+
+</body>
+</html>

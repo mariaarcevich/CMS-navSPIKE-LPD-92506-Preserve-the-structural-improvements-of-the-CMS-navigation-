@@ -1,5 +1,7 @@
 # CMS Navigation — LPD-92506
 
+> **Concept prototype, subject to change.** This is a design exploration, not a product commitment: features, names and flows may change or never ship. All data shown is fictitious.
+
 **🔗 Option 1 — border line on scroll: [View live prototype](https://mariaarcevich.github.io/CMS-navSPIKE-LPD-92506-Preserve-the-structural-improvements-of-the-CMS-navigation-/)**
 
 **🔗 Option 2 — elevation shadow on scroll: [View live prototype](https://mariaarcevich.github.io/CMS-navSPIKE-LPD-92506-Preserve-the-structural-improvements-of-the-CMS-navigation-/v2.html)**
